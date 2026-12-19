@@ -166,6 +166,8 @@ def scope(console, owner, title, name):
 
 
 def remember_pair(cache, image, folder, account):
+    # PS5 Shuttle: no slot cache — always re-Garlic
+    return
     cache = winpath.long_path(cache)
     if not (folder / 'chives.dat').is_file():
         return
@@ -197,6 +199,8 @@ def remember_pair(cache, image, folder, account):
 
 
 def cached_dec(cache, image, dest):
+    # PS5 Shuttle: never reuse cached decrypt
+    return False
     cache = winpath.long_path(cache)
     key = digest(image)
     folder = cache / key / 'dec'
@@ -213,6 +217,8 @@ def cached_dec(cache, image, dest):
 
 
 def cached_image(cache, folder, account):
+    # PS5 Shuttle: never reuse cached seal
+    return None
     cache = winpath.long_path(cache)
     if not (folder / 'chives.dat').is_file():
         return None

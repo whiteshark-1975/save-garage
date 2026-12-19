@@ -708,7 +708,7 @@ def apply(b, choice=None):
         log.append({'what': 'location', 'id': fl.hexid(h), 'label': label, 'type': typ,
                     'from': None if old is None else '0x%x' % old, 'to': '0x%x' % nv})
     dc_fix = DUTCH_COURAGE in want and _dc_miscounted(st, fs)       # read before any counter moves
-    if not log and not dc_fix:
+    if not log and not dc_fix and not (choice or {}).get('stats'):
         return b, []
 
     def bump(base, qual, n, label):
@@ -766,6 +766,8 @@ def apply(b, choice=None):
             raise fl.FeatureError('layout_changed')
         st.set(TP, pq, fl.pct32(cnt, of), '%s, part of 100%% completion' % label.capitalize())
     checklist.refresh_overall(st)
+    if (choice or {}).get('stats'):
+        _robbery_stats(st, choice['stats'], log)
 
     # Discovery text: flag tokens in place, new entries appended; applied from the end backwards
     if appends:
@@ -780,7 +782,53 @@ def apply(b, choice=None):
         t = t[:a] + new + t[z:]
         last = a
     json.loads(t)
-    s.set_text(SEC_DISC, t)
     txt, slog = st.apply()
-    s.set_text(fl.STATS, txt)
+    if not edits and not appends and not slog:
+        return b, log
+    s.set_text(SEC_DISC, t)
+    if slog:
+        s.set_text(fl.STATS, txt)
     return s.build(), log + slog
+
+
+def _robbery_stats(st, stats, log):
+    """Cash stolen, total take, and the fast-food counter, on rows the save already has.
+    Fast-food FlagState is not written: a PS5 load removed entries stored as 0x80080."""
+    if not isinstance(stats, dict) or set(stats) - {'cash', 'take', 'fastfood'}:
+        raise fl.FeatureError('bad_request')
+    if 'cash' in stats:
+        cash = stats['cash']
+        if isinstance(cash, bool) or not isinstance(cash, (int, float)):
+            if not isinstance(cash, dict):
+                raise fl.FeatureError('bad_request')
+            pairs = []
+            for typ, amount in cash.items():
+                if typ not in TYPES or isinstance(amount, bool) or not isinstance(amount, (int, float)):
+                    raise fl.FeatureError('bad_request')
+                pairs.append((TYPES[typ][0], TYPES[typ][2], amount))
+        else:
+            pairs = [(TYPES[t][0], TYPES[t][2], cash) for t in TYPES]
+        for qual, label, amount in pairs:
+            if st.set('robbedcashvalue', qual, amount, '%s: cash stolen' % label):
+                log.append({'what': 'cash_stolen', 'type': label, 'to': amount})
+            else:
+                log.append({'what': 'cash_stolen_missing', 'type': label})
+    if 'take' in stats:
+        take = stats['take']
+        if isinstance(take, bool) or not isinstance(take, (int, float)):
+            raise fl.FeatureError('bad_request')
+        if st.set('lifetimemoneyearned', 'robberies', take, 'Total robbery take'):
+            log.append({'what': 'robbery_take', 'to': take})
+        else:
+            log.append({'what': 'robbery_take_missing'})
+    if 'fastfood' in stats:
+        n = stats['fastfood']
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise fl.FeatureError('bad_request')
+        qual = OTHER_TYPES['fastfood'][0]
+        if st.set(FULLYHIT, qual, n, 'Fast food joints fully hit'):
+            log.append({'what': 'fastfood_counter', 'to': n})
+        else:
+            log.append({'what': 'fastfood_counter_missing'})
+        log.append({'what': 'fastfood_flags_not_written',
+                    'note': 'A PS5 load removed fast-food FlagState entries written as 0x80080. The counter is set. The flags are not.'})

@@ -10,12 +10,9 @@ SECTION dbf71c51 = DiscoverableMemoryData[7], one entry per DiscoverableType 0..
 WHAT IT CHANGES
   * Appends the missing hashes to NameHashes of the type and the same number of flag values to Flags.
   * Stats 0635cbd9 (owner story000), by the number of entries added:
-      animals:  studied.animals (+n) and studied.<4fa68fa3> (+n, never past 232), and
-                totalprogressmade.animalsdiscovered = float32(animals / 100) * 100      ('ANIMALS x / 100').
-                The two counters are equal in all of the owner's saves but not in a complete one: 255 and 232 in the
-                100% save (VIC) and the mega save. 232 is the sum of the compendium's tabs (see EVIDENCE), so
-                <4fa68fa3> is most likely the count the compendium shows, and studied.animals also counts the
-                discoveries no tab shows (VIC lists 279 animals: the 245 discoverable_name_* and 34 others).
+      animals: studied.animals counts the 255 Progress records. studied.<4fa68fa3> counts the
+               232 standard records only. Other contributes to the first counter and the 100-animal
+               completion line. Extra type-1 entries are preserved.
       weapons:  studied.weapons (+standard +variants), studied.<8dc8c123> (+standard) and
                 totalprogressmade.weaponsdiscovered = float32(min(standard, 50) / 50) * 100 ('STANDARD ISSUE WEAPONS x / 50')
       vehicles: studied.vehicles and studied.<2b12592f> (+base models) and
@@ -27,15 +24,14 @@ WHAT FLAGS 1 AND 3 MEAN (evidence, not certainty)
   entry is first discovered by getting in / close, and occasionally later: in playthrough A, 96 of 121 vehicles
   first discovered and driven in the same interval got 3, 15 of 17 never-driven ones got 1, and the only two
   upgrades 1 -> 3 (Caddy A1->A2, '95 Cheetah A4->A5) happened when the vehicle was first driven. Animals show the
-  same split; weapons, people and equipment only ever use 1. The module writes 1 by default (the plain
-  'discovered' state the game itself upgrades later); choice['flag'] = 3 is allowed for animals and vehicles.
+  same split; weapons, people and equipment only ever use 1. Animals default to 3. Use explicit flag 1 for Seen only. Vehicles default to 1.
 
 EVIDENCE FOR THE LISTS AND COUNTERS (15 game-written saves, two playthroughs)
   * Animals: every counted type-1 entry is a discoverable_name_* stats qualifier, and the three uncounted ones are
     not (two named story pets, 'Whitetail Doe'): studied.animals = 3, 7, 10, 14 for lists of 4, 10, 13, 17.
     245 discoverable_name_* qualifiers exist (169 wild, 41 pets, 35 fish; FISHING on screen = 35). The compendium
     tabs on screen add up to 232 (HUNTING 61, FISHING 35, MAMMALS 18, CATS & DOGS 34, REPTILES & AMPHIBIANS 6,
-    BIRDS 60, AQUATIC 18), so up to 13 of the 245 may not be shown by the game.
+    BIRDS 60, AQUATIC 18). Other includes 8 original qualifiers and 15 additional discovery names.
   * Weapons: on every list change studied.<8dc8c123> rose by the new weaponspec_* entries except the melee
     variants (bat_metal, knife_diver/edc/fixed) and the homing RPG, studied.weapons by those plus every new
     weaponkit_*, and two unnamed entries (Claw Hammer, Combat Knife) count nowhere. weaponsdiscovered = std/50 in
@@ -121,7 +117,7 @@ SEEN[T_WEAPONS] = SEEN[T_WEAPONS] | gunvariants.DISCOVERED     # the weapons and
 UNNAMED = {
     0x39f29f10: ('Whitetail Doe', 'uncounted'), 0xdabd068c: ('Cheddar Biscuit', 'uncounted'), 0xbf2b065a: ('Peaches', 'uncounted'),
     0xf59f9d17: ('Claw Hammer', 'uncounted'), 0x4969611c: ('Combat Knife', 'uncounted'), 0xd17e2826: ('Metal Detector', 'equipment'),
-    0xba1a380d: ('L35P', 'base'), 0x865b7f60: (None, 'base'), 0xb16e0de6: ('Boomazoom', 'base'),
+    0xba1a380d: ('L35P', 'base'), 0x865b7f60: ('Taxi', 'base'), 0xb16e0de6: ('Boomazoom', 'base'),
     0x7f7dc726: (None, 'standout'), 0xfdc63d86: ('Venturas BLVD Elegy', 'standout'), 0xd7c5bf8c: ('Cellerica Caddy', 'standout'),
     0x7fc98542: ('Police Lowline', 'uncounted'),
     0x6a8f503d: ('Shining Sea Squalo', 'base or standout'), 0x345b8f37: ('Hydroblast', 'base or standout'),
@@ -144,13 +140,44 @@ def _labels(hh):
             or gamenames.text(hh))
 
 
+# Local engine extension. See 12-animals.md and sections/animals/animal-pages.json.
+# Identified discovery names missing from the original stat qualifier dictionary.
+_ANIMAL_ADDITIONS = {
+    'discoverable_name_cat_poi_discocp': 'Patriot Cat',
+    'discoverable_name_dog_poi_cowboy': "Ride 'em Chihuahua",
+    'discoverable_name_dog_poi_discoufohp': 'Alien Frenchie',
+    'discoverable_name_dog_poi_doodled': 'Cartoon Labrador',
+    'discoverable_name_dog_poi_salon': 'Diva Poodle',
+    'discoverable_name_dog_poi_rainbow': 'Rainbow Poodle',
+    'discoverable_name_dog_poi_discodho': 'Gertrude',
+    'discoverable_name_raccoon_poi_leonida': 'Snowbird Raccoon',
+    'discoverable_name_pig_poi_dress': 'Pretty Pig',
+    'discoverable_name_cat_poi_secrepc': 'Gomez',
+    'discoverable_name_cat_poi_baby': 'Baby Bonnet Cat',
+    'discoverable_name_dog_poi_discohh': 'Festive Poodle',
+    'discoverable_name_dog_poi_policedressup': 'Police Poodle',
+    'discoverable_name_dog_poi_badgroom': 'Bob-cut Maltese',
+    'discoverable_name_raccoon_poi_patriotic': 'Star-Spangled Raccoon',
+}
+ANIMAL_OTHER = frozenset((
+    0x21e97bc5, 0xe3a5015b, 0xe409b818, 0xc5fbfcaf, 0x1da0f549, 0xfd510874,
+    0xc491966e, 0xde1af919, 0x39ec6d4a, 0x9d60cdcb, 0xc28c0d30, 0x79f5bf4a,
+    0xe6220f54, 0xfb4df66c, 0xd54dbad6, 0xd2281996, 0xaabfb011, 0xde6b234d,
+    0xdf47f33b, 0x34d1110d, 0xf0c99c40, 0xe279a358, 0x2ca149b5,
+))
+# Preserve non-menu qualifiers for lookup, never create them with an animal selection.
+ANIMAL_NON_MENU = frozenset((0x6db22e99, 0x857c0438, 0x9fa41c79, 0xc8b62bda, 0xd44d8182))
+
+
 def _candidates():
     """{type: [{'hash', 'name', 'label', 'grade', 'counts'}]}; counts = counters the entry moves."""
     out = {T_ANIMALS: [], T_VEHICLES: [], T_WEAPONS: []}
-    for n in sorted(statnames.QUALIFIER_NAMES):
+    for n in sorted(set(statnames.QUALIFIER_NAMES).union(_ANIMAL_ADDITIONS)):
         if n.startswith('discoverable_name_'):
             hh = fl.joaat(n)
-            out[T_ANIMALS].append({'hash': hh, 'name': n, 'label': _labels(hh), 'grade': 'seen' if hh in SEEN[T_ANIMALS] else 'named',
+            if hh in ANIMAL_NON_MENU:
+                continue
+            out[T_ANIMALS].append({'hash': hh, 'name': n, 'label': _ANIMAL_ADDITIONS.get(n) or _labels(hh), 'grade': 'seen' if hh in SEEN[T_ANIMALS] else 'named',
                                    'counts': ('animals',)})
     for n in sorted(statnames.QUALIFIER_NAMES):
         if n.endswith('_base_spec'):
@@ -247,7 +274,7 @@ def read(b):
             'people': len(lists.get(T_PEOPLE, [])), 'equipment': [{'id': fl.hexid(hh), 'label': _labels(hh), 'flag': f} for hh, f in lists.get(T_EQUIPMENT, [])],
             'flagMeaning': {'1': 'discovered', '3': 'discovered and examined up close (likely)'},
             'risk': 'medium',
-            'notes': ['Animals: adds every discoverable animal (245); the game shows 232 on its tabs, so a few may stay hidden.',
+            'notes': ['Animals: 232 standard and 23 Other. Only standard discoveries raise the second counter.',
                       'Weapons: adds weapons and variants seen in real saves; others need unverified_ok.',
                       "Vehicles: experimental; the per-page counters ('COUPES 13 / 18' and so on) can't be kept in step."]}
 
@@ -269,10 +296,31 @@ def _append(t, typ, hashes, flag):
     raise fl.FeatureError('layout_changed')
 
 
+def _raise_flags(t, typ, wanted, new_flag):
+    """Flags of type `typ` that are 1 and whose hash is in wanted become new_flag. Token length stays 1, so the
+    array positions stay valid. -> (text, how many)."""
+    s, _ = fl.walk(t, fl.CODE, fl.key(SEC), K_LIST)
+    for a, z in fl.elements(t, s):
+        mem = {k: (x, y) for k, x, y in fl.members(t, a)}
+        if int(t[mem[K_TYPE][0]:mem[K_TYPE][1]]) != typ:
+            continue
+        names = fl.typed_values(t, mem[K_NAMES][0])[1]
+        flags = fl.typed_values(t, mem[K_FLAGS][0])[1]
+        n = 0
+        for i, (name, flag) in enumerate(zip(names, flags)):
+            if (int(name) & fl.M32) in wanted and flag == b'1':
+                t = fl.typed_set(t, mem[K_FLAGS][0], i, b'1', b'%d' % new_flag)
+                n += 1
+        return t, n
+    raise fl.FeatureError('layout_changed')
+
+
 def apply(b, choice):
     """choice: {'groups': ['animals', 'weapons', 'vehicles'], 'ids': [hex ids] (optional filter), 'flag': 1 | 3,
-    'unverified_ok': False} -> (new bytes, log). 'flag' applies to animals and vehicles; weapons always get 1.
-    Without unverified_ok: animals (all 245) and weapons seen in real saves. Vehicles and never-seen weapons need it."""
+    'unverified_ok': False} -> (new bytes, log). Weapons always get 1. With no 'flag', animals are examined (3)
+    and vehicles stay seen (1). Passing 'flag' sets both. An animal already listed at 1 is raised to 3.
+    Without unverified_ok: animals (all 255 menu entries) and weapons seen in real saves. Vehicles and never-seen weapons need it.
+    The seven compendium tabs have no known per-tab qualifier, so those rows are not invented."""
     choice = choice or {}
     groups = choice.get('groups', ['animals', 'weapons'])
     if set(groups) - set(GROUPS):
@@ -280,9 +328,13 @@ def apply(b, choice):
     unverified = bool(choice.get('unverified_ok'))
     if 'vehicles' in groups and not unverified:
         raise fl.FeatureError('vehicles_unverified')
-    flag = int(choice.get('flag', 1))
-    if flag not in (1, 3):
-        raise fl.FeatureError('bad_value')
+    if 'flag' in choice:
+        flag = int(choice['flag'])
+        if flag not in (1, 3):
+            raise fl.FeatureError('bad_value')
+        animal_flag = vehicle_flag = flag
+    else:
+        animal_flag, vehicle_flag = 3, 1
     only = None
     if choice.get('ids'):
         only = {fl.h(x if isinstance(x, int) else ('0x' + x if not x.startswith('0x') else x)) for x in choice['ids']}
@@ -291,9 +343,16 @@ def apply(b, choice):
     lists = _lists(t)
     st = fl.Stats(s.text(fl.STATS))
     log = []
+    if 'animals' in groups and animal_flag == 3:
+        wanted = {c['hash'] for c in CANDIDATES[T_ANIMALS] if only is None or c['hash'] in only}
+        t, raised = _raise_flags(t, T_ANIMALS, wanted, 3)
+        if raised:
+            log.append({'what': 'animal_examined', 'raised': raised, 'flag': 3})
+        log.append({'what': 'animal_tabs_not_split',
+                    'note': 'studied.animals and the 232 total are written. The seven tabs have no known qualifier, so those rows are not invented'})
     for gname in groups:
         typ = GROUPS[gname]
-        gflag = 1 if typ == T_WEAPONS else flag          # weapons only ever use 1 in real saves
+        gflag = 1 if typ == T_WEAPONS else (animal_flag if typ == T_ANIMALS else vehicle_flag)
         present = {hh for hh, _ in lists.get(typ, [])}
         add = []
         for c in CANDIDATES[typ]:
@@ -313,7 +372,7 @@ def apply(b, choice):
             cur = st.value(STUDIED, C_ANIMALS)
             st.set(STUDIED, C_ANIMALS, cur + n['animals'], 'Animals discovered')
             cur2 = st.value(STUDIED, C_ANIMALS2)                # the tabs' count: at most 232, as in a complete save
-            st.set(STUDIED, C_ANIMALS2, max(cur2, min(cur2 + n['animals'], ANIMAL_TABS)), 'Animals discovered (second counter)')
+            st.set(STUDIED, C_ANIMALS2, max(cur2, min(cur2 + sum(c['hash'] not in ANIMAL_OTHER for c in add), ANIMAL_TABS)), 'Animals discovered (second counter)')
             st.set('totalprogressmade', 'animalsdiscovered', fl.pct32(cur + n['animals'], 100), 'Animals, part of 100% completion')
         elif gname == 'weapons':
             st.set(STUDIED, C_WEAPONS, st.value(STUDIED, C_WEAPONS) + n['weapons'], 'Weapons discovered')
@@ -327,7 +386,7 @@ def apply(b, choice):
             st.set('totalprogressmade', 'vehiclesdiscovered', fl.pct32(cur + n['base'], 200), 'Vehicles, part of 100% completion')
             log.append({'what': 'category_counters_not_updated', 'group': 'vehicles', 'added': len(add),
                         'note': 'per-page studied.<category> counters no longer sum to studied.vehicles'})
-    if not any(x['what'] == 'compendium' for x in log):
+    if not any(x['what'] in ('compendium', 'animal_examined') for x in log):
         return b, log
     s.set_text(SEC, t)
     txt, slog = st.apply()

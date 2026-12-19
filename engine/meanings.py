@@ -1,3 +1,4 @@
+# Modified in the save library to identify four race trial qualifiers.
 """What unnamed GTA VI stat keys hold, for the keys whose real name is still unknown.
 
 These are descriptions worked out from how each value behaves across real saves (its type, owners, qualifiers, how it
@@ -50,7 +51,7 @@ QUALIFIER = {
     0x522e6737: 'Unidentified food or drink',
     0x55342be3: 'Rusty Willis Jr. Hunting Supplies',
     0x5aa3e93d: 'Unidentified fenced item type',
-    0x5f1c728d: 'Unidentified time trial',
+    0x5f1c728d: 'Thrillbilly Mud Club - Oval Trial',
     0x5f9717e2: 'Unidentified DeZombifier challenge',
     0x60b335d5: 'Stunt jump',
     0x66d7b9dd: 'Cocaine flamingos or unique playlists',
@@ -58,17 +59,17 @@ QUALIFIER = {
     0x6a41b3e8: 'Key cloning',
     0x6af53031: 'Unidentified weapon',
     0x6d3e40da: 'First stage',
-    0x751cc590: 'Unidentified time trial',
+    0x751cc590: 'Boone Speedway - Speedway Trial',
     0x7ee3e425: 'Second stage',
     0x835ab535: 'Unidentified best streak type',
-    0x83bc934e: 'Unidentified time trial',
+    0x83bc934e: 'Ambrosia Raceway - Raceway Trial',
     0x85fffaa9: 'Unidentified crime type',
     0x8870468e: 'Health state',
     0x8bd14e4d: 'Unidentified loot source',
     0x8da8dc15: 'Unidentified spending category',
     0x9386ea4c: 'M7',
     0x95e9da40: 'Unidentified kill type',
-    0x9caae678: 'Unidentified time trial',
+    0x9caae678: 'Thrillbilly Mud Club - Dirt Track Trial',
     0x9f9b6344: 'Unidentified DeZombifier challenge',
     0xa1e86d1b: 'Unidentified ammo type',
     0xa49f352b: "Bret's target decks",

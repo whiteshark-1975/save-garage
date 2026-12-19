@@ -56,6 +56,9 @@ def _table():
     for x in robberies.LOCATIONS:
         if x[2]:
             put(x[0], 'place', label=x[2])
+    for group in gangs.gangloot.TASKS.values():
+        for key, task in group.items():
+            put(int(key, 16), 'mission', label=task["label"], name=task["internal"])
     for h, l in gangs.ITEM_LABELS.items():
         put(h, 'item', label=l)
     for h, t in textlabels.TEXT.items():         # IDs that are the key of their own on-screen text
@@ -73,12 +76,14 @@ def _table():
                           ('watch', c2.WATCHES), ('uniquelook', c2.MAGSTYLES)):
         for suffix, h in table.items():
             put(h, 'collectible', name=prefix + suffix)
-    for h, t in c2.MAGAZINE_BOOK_TITLES.items():   # book titles (GitHub #266), by saves either side of a pickup
-        put(h, 'collectible', label='Book: ' + t)
     for car, h in c2.WYMAN.items():
         put(h, 'collectible', name='wyman%svehicle' % car)
-    for h in c2.KENTON_TREASURES:                  # keys not cracked; what they are is known
-        put(h, 'collectible', label='Kenton treasure')
+    for site, group in c2.kentondata.TREASURES.items():
+        for key, name in group.items():
+            put(int(key, 16), 'collectible', label=site, name=name)
+    for site, group in c2.kentondata.SITE_AND_TASK.items():
+        for key, name in group.items():
+            put(int(key, 16), 'mission' if name.startswith('search') else 'collectible', label=site, name=name)
     for h in c2.WYMAN_SHELLS_ALL:                  # 1.55.0: the shells of Wyman's Classic Car Collection (excon.zmt)
         put(h, 'collectible', label="Wyman's car shell")
     for h, label in c2.CARD_LABEL.items():          # 1.55.0: the collectible cards, by the name of their card item

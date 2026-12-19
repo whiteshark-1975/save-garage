@@ -184,6 +184,7 @@ RISK: read() none; apply() counter_only experimental; clear_found experimental (
 import json
 
 import featurelib as fl
+import gangloot
 
 FEATURE = 'gangs'
 SEC_ENTERPRISES = 0xdee848ca
@@ -321,6 +322,7 @@ ITEM_LABELS = {0x6a3946ae: 'Crowex Watch', 0x0368ccbe: 'Crowex Watch', 0x15c9170
                # 1.51.0 (issue #116): the other watch labels in the game text (table 0898), Watson Bay Safehouse's among them
                0x415c4713: 'Blanc & Giroux Watch', 0xee789964: 'Blanc & Giroux Watch', 0xf68c21a0: 'Crowex Watch',
                0x7966aa6a: 'Novak Watch'}
+ITEM_LABELS.update(gangloot.TEXT_LABELS)
 PER_GANG = (('discovered', 'ganglocationsdiscovered'), ('cleared', 'ganglocationscleared'), ('goodsStolen', 'valuestolen'),
             ('encounters', 'uniqueencounters'), ('membersKilled', 'kills'), ('hits', 'successfulhits'),
             ('uniqueHits', 'uniquehits'), ('itemsFound', 'uniqueitemsfound'))
@@ -766,33 +768,88 @@ def _clear_found(b, want):
     return out, log + slog + extra
 
 
+GANG_STAT = (('goodsStolen', 'valuestolen'), ('encounters', 'uniqueencounters'), ('membersKilled', 'kills'))
+
+
+def _gang_stats(b, stats):
+    """Write goods stolen, encounters and members killed on gang rows the save already has.
+    A flat dict applies to every gang and allgangs gets the sum. A per-gang dict writes that gang.
+    0 writes 0. A missing row is left missing. -> (bytes, log)."""
+    if not isinstance(stats, dict) or not stats:
+        raise fl.FeatureError('bad_request')
+    names = {a: base for a, base in GANG_STAT}
+    s = fl.Save(b)
+    st = fl.Stats(s.text(fl.STATS))
+    gangs = [(key, q, display) for key, q, display, _ in GANGS]
+    known = {key: (q, display) for key, q, display in gangs}
+    if any(k in names for k in stats):
+        raw = {k: stats[k] for k in stats if k in names}
+        if set(stats) - set(names):
+            raise fl.FeatureError('bad_request')
+        jobs = [(q, display, raw) for _, q, display in gangs]
+        jobs.append((ALL, 'All gangs', None))
+    else:
+        jobs = []
+        for key, raw in stats.items():
+            if key not in known or not isinstance(raw, dict) or set(raw) - set(names):
+                raise fl.FeatureError('bad_request')
+            q, display = known[key]
+            jobs.append((q, display, raw))
+        jobs.append((ALL, 'All gangs', None))
+    n = 0
+    for qual, display, raw in jobs:
+        fields = names if raw is None else {a: names[a] for a in raw}
+        for label, base in fields.items():
+            if st.row(base, qual, STORY) is None:
+                continue
+            new = raw[label] if raw is not None else sum(st.value(base, q, STORY) or 0 for _, q, _ in gangs)
+            if isinstance(new, bool) or not isinstance(new, int):
+                raise fl.FeatureError('bad_request')
+            if st.set(base, qual, new, '%s: %s' % (display, label), STORY):
+                n += 1
+    if not n:
+        return b, []
+    txt, slog = st.apply()
+    if not slog:
+        return b, []
+    s.set_text(fl.STATS, txt)
+    return s.build(), slog + [{'what': 'gang_stats', 'rows': n}]
+
+
 def apply(b, choice=None):
     """choice = {'counter_only': True} and/or {'clear_found': 'all' | [location ids], 'experimental': True}
+    and/or {'stats': {'goodsStolen', 'encounters', 'membersKilled'} or {gang key: that dict}}
     -> (new bytes, log). 'clear_found' is the experimental 'Clear gang operations already found' (WHY NOT EDITABLE, THE
     SAFE SUBSET): only the locations read() offers (canClear), each cleared in all three places; any other location
     asked for is FeatureError('gang_not_offered'), and without experimental True FeatureError('gang_experimental_off').
     It runs first, so a counter-only pick in the same choice adds nothing a clear already counted.
+    'stats' writes valuestolen, uniqueencounters and kills on rows that already exist. 0 writes 0. Omitting it
+    leaves those children as they are. No Enterprises record is invented.
 
     counter_only: COUNTER-ONLY, EXPERIMENTAL: sets ganglocationscleared.allgangs/story000 to 39 and
     totalprogressmade.allgangs to 100, then recomputes the overall figure.
 
-    Nothing else changes: not the per-gang counters, the 44 locations' stats, Enterprises or the map. The checklist line
+    counter_only does not change the per-gang counters, the 44 locations' stats, Enterprises or the map. stats does
+    write goods stolen, encounters and members killed. The checklist line
     and its 3 points read complete; the operations are not cleared (no items are given, the map still shows them) and a
     real clear later would count again. The 100% saves show the same thing (allgangs 39 with 15 locations flagged in stats
     only), kept by the game through later saves. read() reports the mismatch (sectionsInSync / countersMatchLocations).
-    Needs choice['counter_only'] = True or 'clear_found', otherwise FeatureError('counter_only_required'). A counter
+    Needs choice['counter_only'] = True, 'clear_found', or 'stats', otherwise FeatureError('counter_only_required'). A counter
     already >= 39 stays."""
     choice = choice or {}
-    if not isinstance(choice, dict) or set(choice) - {'counter_only', 'clear_found', 'experimental'}:
+    if not isinstance(choice, dict) or set(choice) - {'counter_only', 'clear_found', 'experimental', 'stats'}:
         raise fl.FeatureError('bad_request')
     log = []
     if choice.get('clear_found') is not None:
         if choice.get('experimental') is not True:
             raise fl.FeatureError('gang_experimental_off', 'clearing gang operations is experimental')
         b, log = _clear_found(b, choice['clear_found'])
-        if choice.get('counter_only') is not True:
-            return b, log
+    if choice.get('stats') is not None:
+        b, slog = _gang_stats(b, choice['stats'])
+        log += slog
     if choice.get('counter_only') is not True:
+        if log:
+            return b, log
         raise fl.FeatureError('counter_only_required')
     import checklist
     s = fl.Save(b)
