@@ -20,3 +20,5 @@ python -B -c "import sys; sys.path.insert(0, 'engine'); import featurelib, modde
 ```
 
 The editor repository includes the UI, dependencies, sample save and smoke test. Use a copy of a decrypted save for experiments. This branch contains no user saves or console transfer app.
+
+See the [engine changelog](CHANGELOG.md) for vehicle discovery support.
