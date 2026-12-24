@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Correct the hunting reference in activities2. Sales have been observed. Individual deck progress remains unidentified. No change to deck writes.
+
 Calculate stick-ups from the three categories named in the stats catalogue. Other business types and ATMs no longer increase the accepted total.
 
 Include Lucia’s Earthy Green military vest in the item catalogue. All four paired vest colours now have matching character recipes.
