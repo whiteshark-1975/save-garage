@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Include Lucia’s Earthy Green military vest in the item catalogue. All four paired vest colours now have matching character recipes.
+
 Resolve the flamingo and playlist qualifiers independently. Limit playlist selection to seven identified locations and keep checklist percentages separate.
 
 Recognize exact garment and state combinations for 726 wardrobe items. Keep character, ownership, slot and compatibility checks. Catalogue states can depend on the surrounding outfit.
