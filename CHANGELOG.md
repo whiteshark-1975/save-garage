@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Resolve the flamingo and playlist qualifiers independently. Limit playlist selection to seven identified locations and keep checklist percentages separate.
+
 Recognize exact garment and state combinations for 726 wardrobe items. Keep character, ownership, slot and compatibility checks. Catalogue states can depend on the surrounding outfit.
 
 Discover Airport Bus, Bus, Dashound, Rental Bus, Seacab and Stanley Furrow individually or in bulk. Open a skip reason to see exactly which vehicles it covers. Driven has its own action. Neither action puts a vehicle in your garage.
