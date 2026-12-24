@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Calculate stick-ups from the three categories named in the stats catalogue. Other business types and ATMs no longer increase the accepted total.
+
 Include Lucia’s Earthy Green military vest in the item catalogue. All four paired vest colours now have matching character recipes.
 
 Resolve the flamingo and playlist qualifiers independently. Limit playlist selection to seven identified locations and keep checklist percentages separate.
