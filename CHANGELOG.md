@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Add six extra Lucia hairstyle choices with matching appearance and wardrobe IDs. Keep the 226 shop styles and story-only kits separate.
+
 Add the one-space apartment parking layout identified by property_apartment_key. It uses an ambient container and does not change purchase totals, ledger or campaign access.
 
 Correct the hunting reference in activities2. Sales have been observed. Individual deck progress remains unidentified. No change to deck writes.
